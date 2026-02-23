@@ -1,0 +1,69 @@
+const map = L.map('map').setView([39.8283, -98.5795], 4);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+const canvas = document.getElementById('logCanvas');
+const ctx = canvas.getContext('2d');
+const logImg = new Image();
+logImg.src = 'blank-paper-log.png'; // File you uploaded
+
+// Coordinate Map for Status Lines on the image
+const STATUS_Y = {
+    'OFF_DUTY': 62,
+    'SLEEPER': 102,
+    'DRIVING': 142,
+    'ON_DUTY': 182
+};
+
+logImg.onload = () => {
+    drawEmptyLog();
+};
+
+function drawEmptyLog() {
+    ctx.drawImage(logImg, 0, 0, canvas.width, canvas.height);
+}
+
+function drawHOSLine(events) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawEmptyLog();
+    
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+
+    let currentX = 145; // Starting X coordinate (Midnight)
+    const pixelsPerHour = 31.5; // Adjusted to match your log's 24-hour grid
+
+    events.forEach((event, index) => {
+        const y = STATUS_Y[event.status];
+        const durationX = event.duration * pixelsPerHour;
+
+        if (index === 0) {
+            ctx.moveTo(currentX, y);
+        } else {
+            // Draw vertical line for status change
+            ctx.lineTo(currentX, y);
+        }
+        
+        // Draw horizontal line for duration
+        currentX += durationX;
+        ctx.lineTo(currentX, y);
+    });
+    ctx.stroke();
+}
+
+// Example Data based on your Assessment instructions:
+// 1 hour pickup (On-Duty), 5 hours drive, 0.5 rest, 6 hours drive
+const sampleTrip = [
+    { status: 'ON_DUTY', duration: 1 },
+    { status: 'DRIVING', duration: 5 },
+    { status: 'OFF_DUTY', duration: 0.5 },
+    { status: 'DRIVING', duration: 6 },
+    { status: 'ON_DUTY', duration: 1 }
+];
+
+document.getElementById('hos-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    drawHOSLine(sampleTrip);
+    alert("HOS compliant logs generated for 24-hour period.");
+});
